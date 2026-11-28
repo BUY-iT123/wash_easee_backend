@@ -10,6 +10,7 @@ import mongoose from 'mongoose';
 import authRoutes from './routes/auth.js';
 import accountRoutes from './routes/account.js';
 import operationsRoutes from './routes/operations.js';
+import paymentRoutes from './routes/payments.js';
 
 const app = express();
 const allowedOrigins = (process.env.FRONTEND_ORIGINS || 'http://localhost:5173').split(',').map((origin) => origin.trim()).filter(Boolean);
@@ -31,7 +32,7 @@ app.use(cors({
   methods: ['GET', 'POST', 'PATCH', 'OPTIONS'],
   allowedHeaders: ['Content-Type']
 }));
-app.use(express.json({ limit: '20kb' }));
+app.use(express.json({ limit: '20kb', verify(req, _res, buffer) { req.rawBody = Buffer.from(buffer); } }));
 app.use((req, res, next) => {
   if (['POST', 'PATCH'].includes(req.method) && req.path.startsWith('/api/')) {
     const origin = req.get('origin');
@@ -53,10 +54,12 @@ app.get('/api/health', (_req, res) => res.json({ ok: true, database: mongoose.co
 app.use('/api/auth', authRoutes);
 app.use('/api/account', accountRoutes);
 app.use('/api/operations', operationsRoutes);
+app.use('/api/payments', paymentRoutes);
 app.use((req, res) => res.status(404).json({ error: 'Route not found.' }));
 app.use((error, _req, res, _next) => {
   console.error(error);
   if (error.message?.includes('origin is not allowed')) return res.status(403).json({ error: 'This website origin is not allowed.' });
+  if (error.status && error.status < 600) return res.status(error.status).json({ error: error.message });
   res.status(500).json({ error: 'Something went wrong. Please try again.' });
 });
 

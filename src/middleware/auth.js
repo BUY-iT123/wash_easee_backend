@@ -5,7 +5,7 @@ export async function requireAuth(req, res, next) {
     const userId = req.session?.userId;
     if (!userId) return res.status(401).json({ error: 'Please log in to continue.' });
 
-    const user = await User.findById(userId);
+    const user = await User.findById(userId).select('+paystackCustomerCode +paystackAccountName +paystackAccountNumber +paystackBankName +paystackDedicatedAccountId');
     if (!user) {
       req.session.destroy(() => {});
       return res.status(401).json({ error: 'Your session has expired. Please log in again.' });

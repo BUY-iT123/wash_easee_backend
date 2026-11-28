@@ -14,7 +14,14 @@ router.get('/', async (req, res, next) => {
     const pickups = await Pickup.find({ userId: req.user.id }).sort({ pickupDate: -1 }).limit(10).lean();
     res.json({
       user: { id: req.user.id, name: req.user.name, email: req.user.email, pickupAddress: req.user.pickupAddress },
-      subscription: { status: req.user.subscriptionStatus, nextBillingDate: req.user.nextBillingDate },
+      subscription: {
+        status: req.user.subscriptionStatus === 'active' && (req.user.subscriptionExpiresAt || req.user.nextBillingDate) > new Date()
+          ? 'active'
+          : (req.user.subscriptionStatus === 'active' ? 'expired' : 'inactive'),
+        startsAt: req.user.subscriptionStartsAt,
+        expiresAt: req.user.subscriptionExpiresAt || req.user.nextBillingDate,
+        nextBillingDate: req.user.subscriptionExpiresAt || req.user.nextBillingDate,
+      },
       pickups: pickups.map((pickup) => ({ ...pickup, pickupSlotLabel: slotLabels[pickup.pickupSlot], statusLabel: statusLabels[pickup.status] }))
     });
   } catch (error) { next(error); }
@@ -39,6 +46,10 @@ router.get('/pickups', async (req, res, next) => {
 
 router.post('/pickups', async (req, res, next) => {
   try {
+    const subscriptionEnd = req.user.subscriptionExpiresAt || req.user.nextBillingDate;
+    if (req.user.subscriptionStatus !== 'active' || !subscriptionEnd || subscriptionEnd <= new Date()) {
+      return res.status(403).json({ error: 'An active subscription is required to schedule a pickup.' });
+    }
     const { pickupDate, pickupSlot } = req.body ?? {};
     const clothesCount = Number(req.body?.clothesCount);
     if (typeof pickupDate !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(pickupDate)) return res.status(400).json({ error: 'Choose a valid pickup date.' });
