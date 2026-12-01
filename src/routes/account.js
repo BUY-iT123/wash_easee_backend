@@ -67,7 +67,7 @@ router.post('/pickups', async (req, res, next) => {
     if (Number.isNaN(parsedDate.valueOf()) || parsedDate.toISOString().slice(0, 10) !== pickupDate) return res.status(400).json({ error: 'Choose a valid pickup date.' });
     const localDate = new Intl.DateTimeFormat('en-CA', { timeZone: 'Africa/Lagos', year: 'numeric', month: '2-digit', day: '2-digit' }).format(new Date());
     if (pickupDate < localDate) return res.status(400).json({ error: 'Pickup date cannot be in the past.' });
-    if (parsedDate.getUTCDay() !== 6) return res.status(400).json({ error: 'Pickup must be scheduled for a Saturday.' });
+    if (parsedDate.getUTCDay() !== 5) return res.status(400).json({ error: 'Pickup must be scheduled for a Friday.' });
     if (!['morning', 'afternoon', 'evening'].includes(pickupSlot)) return res.status(400).json({ error: 'Choose a pickup time.' });
     if (!Number.isInteger(clothesCount) || clothesCount < 1 || clothesCount > 500) return res.status(400).json({ error: 'Enter a number of clothes from 1 to 500.' });
 
