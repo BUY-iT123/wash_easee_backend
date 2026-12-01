@@ -13,7 +13,7 @@ router.get('/', async (req, res, next) => {
   try {
     const pickups = await Pickup.find({ userId: req.user.id }).sort({ pickupDate: -1 }).limit(10).lean();
     res.json({
-      user: { id: req.user.id, name: req.user.name, email: req.user.email, pickupAddress: req.user.pickupAddress },
+      user: { id: req.user.id, name: req.user.name, email: req.user.email, phone: req.user.phone || '', pickupAddress: req.user.pickupAddress },
       subscription: {
         status: req.user.subscriptionStatus === 'active' && (req.user.subscriptionExpiresAt || req.user.nextBillingDate) > new Date()
           ? 'active'
@@ -24,6 +24,16 @@ router.get('/', async (req, res, next) => {
       },
       pickups: pickups.map((pickup) => ({ ...pickup, pickupSlotLabel: slotLabels[pickup.pickupSlot], statusLabel: statusLabels[pickup.status] }))
     });
+  } catch (error) { next(error); }
+});
+
+router.patch('/phone', async (req, res, next) => {
+  try {
+    const phone = typeof req.body?.phone === 'string' ? req.body.phone.trim() : '';
+    if (!/^\+[1-9]\d{7,14}$/.test(phone)) return res.status(400).json({ error: 'Enter a valid phone number with country code, such as +2348012345678.' });
+    req.user.phone = phone;
+    await req.user.save();
+    res.json({ phone: req.user.phone });
   } catch (error) { next(error); }
 });
 

@@ -33,15 +33,18 @@ function userAccount(user) {
 async function ensureAccount(user) {
   secret();
   if (userAccount(user)) return userAccount(user);
+  if (!user.phone) throw Object.assign(new Error('Add a phone number to your account before subscribing.'), { status: 400 });
   if (!user.paystackCustomerCode) {
     const name = String(user.name || '').trim().split(/\s+/);
     const customer = await paystack('/customer', 'POST', {
-      email: user.email, first_name: name[0] || user.name, last_name: name.slice(1).join(' ') || name[0] || '',
+      email: user.email, phone: user.phone, first_name: name[0] || user.name, last_name: name.slice(1).join(' ') || name[0] || '',
       metadata: { washeaseeUserId: String(user.id) },
     });
     if (!customer?.customer_code) throw Object.assign(new Error('Paystack did not return a customer code. Please try again.'), { status: 502 });
     user.paystackCustomerCode = customer.customer_code;
     await user.save();
+  } else {
+    await paystack(`/customer/${encodeURIComponent(user.paystackCustomerCode)}`, 'PUT', { phone: user.phone });
   }
   const account = await paystack('/dedicated_account', 'POST', {
     customer: user.paystackCustomerCode, preferred_bank: process.env.PAYSTACK_PREFERRED_BANK || 'titan-paystack',
