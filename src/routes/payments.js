@@ -21,7 +21,10 @@ async function paystack(path, method = 'GET', body) {
     ...(body ? { body: JSON.stringify(body) } : {}), signal: AbortSignal.timeout(15000),
   });
   const result = await response.json().catch(() => ({}));
-  if (!response.ok || result.status === false) throw Object.assign(new Error('Paystack could not prepare your bank account. Please try again.'), { status: 502 });
+  if (!response.ok || result.status === false) {
+    console.error('Paystack request failed:', { path, status: response.status, message: result.message || 'No Paystack message returned.' });
+    throw Object.assign(new Error('Paystack could not prepare your bank account. Please try again.'), { status: 502 });
+  }
   return result.data;
 }
 function userAccount(user) {
